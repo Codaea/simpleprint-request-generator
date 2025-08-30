@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <!-- Persist Plugin -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.x.x/dist/cdn.min.js"></script>
+  <!-- Alpine Core -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleprint request generator</title>
+
+  <style>
+    .element {
+      border-style: solid;
+      border-bottom: 0px;
+      border-top: 0px;
+      padding: 40px;
+      margin: 10px;
+      width: min-content;
+    }
+  </style>
+</head>
+
+<body>
+  <div x-data="init">
+    <h1>Simpleprint Request Generator</h1>
+    <p>A tool to help generate requests for <a>simpleprint</a></p>
+    <div>
+
+      <button @click="addElement">Add Element</button>
+      <select x-model="selectedEl" name="elements">
+        <option value="line">Line</option>
+        <option value="text">Text</option>
+        <option value="image">Image</option>
+        <option value="qr">QR Code</option>
+        <option value="feed">Feed</option>
+
+      </select>
+    </div>
+    <div style="width:100%">
+      <div style="float:left;width:50%">
+        <h1>EDITOR</h1>
+        <template x-for="(i, index) in receipt" :key="index">
+          <div class="element">
+            <button @click="removeElement(index)">X</button>
+            <button @click="moveUp(index)">▲</button>
+            <button @click="moveDown(index)">▼</button>
+            <div x-show="i.type == 'line'">
+              <p>Line</p>
+              <label for="content">Content</label>
+              <input id="content" type="text" x-model="i.content" />
+
+              <br />
+
+              <label for="font_size">Font Size</label>
+              <input id="font_size" type="number" x-model="i.font_size" />
+
+              <br />
+
+              <label for="font">Font</label>
+              <select id="font" x-model="i.font">
+                <option>A</option>
+                <option>B</option>
+                <option>C</option>
+              </select>
+
+              <br />
+
+              <label for="alignment">Alignment</label>
+              <select id="alignment" x-model="i.alignment">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+              </select>
+
+              <br />
+
+              <label for="underline">Underline</label>
+              <input id=underline type="checkbox" x-model="i.underline" />
+            </div>
+
+            <div x-show="i.type == 'text'">
+              <p>Text</p>
+              <label for="content">Content</label>
+              <textarea id="content" x-model="i.content"></textarea>
+
+              <br />
+
+              <label for="font_size">Font Size</label>
+              <input id="font_size" type="number" x-model="i.font_size" />
+
+              <br />
+
+              <label for="font">Font</label>
+              <select id="font" x-model="i.font">
+                <option>A</option>
+                <option>B</option>
+                <option>C</option>
+              </select>
+
+              <br />
+
+              <label for="alignment">Alignment</label>
+              <select id="alignment" x-model="i.alignment">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+              </select>
+
+              <br />
+
+              <label for="underline">Underline</label>
+              <input id=underline type="checkbox" x-model="i.underline" />
+            </div>
+
+            <div x-show="i.type == 'feed'">
+              <label for="feed">Feed</label>
+              <input type="number" id="feed" x-model="i.lines">
+            </div>
+
+            <div x-show="i.type === 'qr'">
+              <label for="code">Content</label>
+              <input id="code" type="text" x-model="i.code" />
+
+              <br />
+
+              <label for="version">Version</label>
+              <input id="version" type="number" min="1" max="16" x-model="i.size" />
+            </div>
+
+            <div x-show="i.type == 'image'">
+              <label for="image">Image (PNG ONLY!)</label>
+              <input x-on:change="imageUpload($event, )" id=image type="file" accept="image/png" />
+
+              <br />
+
+              <label for="alignment">Alignment</label>
+              <select id="alignment" x-model="i.alignment">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+              </select>
+
+              <br />
+
+              <label for="dither_mode">Dither Mode</label>
+              <select id="dither_mode" x-model="i.dither_mode">
+                <option value="floydsteinberg">Floyd Stienberg</option>
+                <option value="none">None</option>
+              </select>
+
+
+            </div>
+          </div>
+        </template>
+      </div>
+      <div style="float:right;width:50%;">
+        <h1>PREVIEW</h1>
+        <button @click="copyToClipboard()">Copy To Clipboard</button>
+        <pre x-text="JSON.stringify({receipt}, null, 2)"></pre>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('init', () => ({
+        selectedEl: 'line',
+        receipt: [],
+        addElement() {
+          switch (this.selectedEl) {
+            case 'line':
+              this.receipt.push({
+                type: "line",
+                content: "",
+                font_size: 2,
+                font: 'A',
+                alignment: 'left',
+                underline: false
+              })
+              break;
+            case 'text':
+              this.receipt.push({
+                type: "text",
+                content: "",
+                font_size: "2",
+                font: 'A',
+                alignment: "left",
+                underline: false
+              })
+              break;
+            case 'feed':
+              this.receipt.push({
+                type: "feed",
+                lines: 2
+              })
+              break;
+            case 'qr':
+              this.receipt.push({
+                type: "qr",
+                code: "",
+                size: 8
+              })
+              break;
+            case 'image':
+              this.receipt.push({
+                type: 'image',
+                data: '',
+                alignment: 'center',
+                dither_mode: 'floydsteinberg'
+              })
+              break;
+
+          }
+
+          console.log(this.receipt)
+
+        },
+        imageUpload(event, index) {
+          const png = event.target.files[0];
+          if (!png) return;
+          const printerWidth = 575; // Set your printer width here
+          let reader = new FileReader();
+          reader.onload = (e) => {
+            let img = new window.Image();
+            img.onload = () => {
+              // Calculate new height to maintain aspect ratio
+              const scale = printerWidth / img.width;
+              const newWidth = printerWidth;
+              const newHeight = Math.round(img.height * scale);
+              // Create canvas and draw resized image
+              let canvas = document.createElement("canvas");
+              canvas.width = newWidth;
+              canvas.height = newHeight;
+              let ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, newWidth, newHeight);
+              // Get base64 string
+              const dataURL = canvas.toDataURL("image/png");
+              const base64 = dataURL.replace(/^data:image\/png;base64,/, "");
+              // Splice base64 into receipt array
+              if (typeof index === "number" && this.receipt[index] && this.receipt[index].type === "image") {
+                this.receipt[index].data = base64;
+              } else {
+                // fallback: push new image entry
+                this.receipt.push({
+                  type: 'image',
+                  data: base64,
+                  alignment: 'center',
+                  dither_mode: 'floydsteinberg'
+                });
+              }
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(png);
+        },
+        removeElement(index) {
+          this.receipt.splice(index, 1);
+        },
+        moveUp(index) {
+          if (index > 0) { // safe to move up, don't skip
+            [this.receipt[index - 1], this.receipt[index]] = [this.receipt[index], this.receipt[index - 1]];
+          }
+        },
+        moveDown(index) {
+          if (index < this.receipt.length - 1) { // safe to move down, still room
+            [this.receipt[index], this.receipt[index + 1]] = [this.receipt[index + 1], this.receipt[index]];
+          }
+        },
+        copyToClipboard() {
+          const receipt = this.receipt
+          navigator.clipboard.writeText(JSON.stringify({ receipt }))
+        }
+      }))
+    })
+
+  </script>
+</body>
+
+</html>
