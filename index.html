@@ -26,7 +26,7 @@
 <body>
   <div x-data="init">
     <h1>Simpleprint Request Generator</h1>
-    <p>A tool to help generate requests for <a>simpleprint</a></p>
+    <p>A tool to help generate requests for <a href="https://github.com/Codaea/simpleprint">simpleprint</a></p>
     <div>
 
       <button @click="addElement">Add Element</button>
@@ -36,8 +36,8 @@
         <option value="image">Image</option>
         <option value="qr">QR Code</option>
         <option value="feed">Feed</option>
-
       </select>
+      <button @click="receipt = []">Clear Elements</button>
     </div>
     <div style="width:100%">
       <div style="float:left;width:50%">
@@ -167,7 +167,7 @@
     document.addEventListener('alpine:init', () => {
       Alpine.data('init', () => ({
         selectedEl: 'line',
-        receipt: [],
+        receipt: Alpine.$persist([]),
         addElement() {
           switch (this.selectedEl) {
             case 'line':
