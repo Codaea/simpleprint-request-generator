@@ -28,7 +28,6 @@
     <h1>Simpleprint Request Generator</h1>
     <p>A tool to help generate requests for <a href="https://github.com/Codaea/simpleprint">simpleprint</a></p>
     <div>
-
       <button @click="addElement">Add Element</button>
       <select x-model="selectedEl" name="elements">
         <option value="line">Line</option>
@@ -55,7 +54,7 @@
               <br />
 
               <label for="font_size">Font Size</label>
-              <input id="font_size" type="number" x-model="i.font_size" />
+              <input id="font_size" type="number" x-model.number="i.font_size" />
 
               <br />
 
@@ -89,7 +88,7 @@
               <br />
 
               <label for="font_size">Font Size</label>
-              <input id="font_size" type="number" x-model="i.font_size" />
+              <input id="font_size" type="number" x-model.number="i.font_size" />
 
               <br />
 
@@ -117,7 +116,7 @@
 
             <div x-show="i.type == 'feed'">
               <label for="feed">Feed</label>
-              <input type="number" id="feed" x-model="i.lines">
+              <input type="number" id="feed" x-model.number="i.lines">
             </div>
 
             <div x-show="i.type === 'qr'">
@@ -126,8 +125,8 @@
 
               <br />
 
-              <label for="version">Version</label>
-              <input id="version" type="number" min="1" max="16" x-model="i.size" />
+              <label for="size">Size</label>
+              <input id="size" type="number" min="1" max="16" x-model.number="i.size" />
             </div>
 
             <div x-show="i.type == 'image'">
@@ -157,18 +156,24 @@
         </template>
       </div>
       <div style="float:right;width:50%;">
+        <label for="printerAddress">Printer Address</label>
+        <input id="printerAddress" x-model="printerAddress" type="text" />
+        <button @click="print">SendToPrinter</button>
+
         <h1>PREVIEW</h1>
         <button @click="copyToClipboard()">Copy To Clipboard</button>
         <pre x-text="JSON.stringify({receipt}, null, 2)"></pre>
       </div>
     </div>
   </div>
-      <p style="position: absolute; top: 10px; right: 10px;">Made With &lt;3 By <a style="color: blue;" target="_blank" rel="noopener noreferrer" href="https://codaea.com">Codaea</a></p>
+  <p style="position: absolute; top: 10px; right: 10px;">Made With &lt;3 By <a style="color: blue;" target="_blank"
+      rel="noopener noreferrer" href="https://codaea.com">Codaea</a></p>
   <script>
     document.addEventListener('alpine:init', () => {
       Alpine.data('init', () => ({
         selectedEl: 'line',
         receipt: Alpine.$persist([]),
+        printerAddress: Alpine.$persist(''),
         addElement() {
           switch (this.selectedEl) {
             case 'line':
@@ -272,6 +277,16 @@
         copyToClipboard() {
           const receipt = this.receipt
           navigator.clipboard.writeText(JSON.stringify({ receipt }))
+        },
+        print() {
+          const receipt = this.receipt;
+          fetch(this.printerAddress + "/print", {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ receipt })
+          });
         }
       }))
     })
